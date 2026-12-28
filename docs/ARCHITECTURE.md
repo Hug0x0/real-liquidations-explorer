@@ -22,12 +22,13 @@ Liquidation request failure (first load) → demo fixtures → same enrichment a
 | --- | --- |
 | `index.html` | Page metadata, font loading, and application entry point. |
 | `src/main.tsx` | Data loading, application state, filters, totals, and page layout. |
-| `src/api.ts` | API base URL and collection requests. |
+| `src/api.ts` | API base URL, collection requests, and normalization of liquidation rows. |
 | `src/types.ts` | Expected market, position, liquidation, and enriched-event types. |
-| `src/liquidations.ts` | Position valuation, event enrichment, and filtering. |
+| `src/liquidations.ts` | Position valuation, event enrichment, unique event keys, and filtering. |
 | `src/EventCard.tsx` | Timestamp, notional, markets, directions, and account link. |
 | `src/mock.ts` | Synthetic fallback markets and liquidation events. |
 | `src/styles.css` | Theme, responsive layout, focus indicators, and reduced-motion rules. |
+| `src/api.test.ts` | Unit tests for liquidation row normalization and valuation. |
 | `src/liquidations.test.ts` | Unit tests for selected analytics behavior. |
 | `.github/workflows/ci.yml` | Install, test, and build checks on Node.js 24.22.1. |
 

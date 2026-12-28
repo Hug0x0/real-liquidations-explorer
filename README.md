@@ -69,7 +69,7 @@ Markets are discovered from the indexer, including BTC-USDT, ETH-USDT, SOL-USDT,
 3. Filters run locally against the loaded events. The summary updates with the visible results.
 4. Clicking an account opens `?account=<account-id>` and pre-fills the account filter.
 
-**Notional is position value, not a trader's realized loss.** The app uses a supplied nonzero notional when available; otherwise it estimates position value from size and a price. See [data semantics](docs/DATA.md) for the exact rules.
+**Notional is position value, not a trader's realized loss.** The app uses a supplied nonzero notional when available; otherwise it estimates position value from size and a price. For current API rows, this is the filled value of the liquidation; cancelled orders count as $0. See [data semantics](docs/DATA.md) for the exact rules.
 
 ### Feed behavior and current limits
 
@@ -77,7 +77,7 @@ Markets are discovered from the indexer, including BTC-USDT, ETH-USDT, SOL-USDT,
 - If only the market request fails, live events are still shown; market symbols fall back to identifiers and notional uses event prices.
 - **DEMO FEED** is shown initially and remains active if the first liquidation request fails. In that case, both datasets are replaced with sample data.
 - The app requests one page of up to 200 markets and 250 liquidation events. API limits may differ; the app does not fetch additional pages or search full history.
-- A multi-position event stays one card. Filtering by one market retains the entire event and its full notional, including positions in other markets.
+- A multi-position event stays one card. Filtering by one market retains the entire event and its full notional, including positions in other markets. The current API returns one row per market, so a liquidation covering several markets appears as one card per market.
 - Market and minimum-notional filters are not saved in the URL. Editing the account field also does not update the URL; account links provide the shareable filter.
 - USD values are displayed as rounded whole dollars. Dates use English formatting and the viewer's local time zone.
 - There are no account detail pages, charts, exports, or side-by-market aggregate reports yet.
