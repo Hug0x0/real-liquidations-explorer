@@ -29,12 +29,12 @@ The indexer currently returns one flat row per market. The client normalizes eac
 
 | Normalized field | Source in a flat row |
 | --- | --- |
-| Direction | `position_before.direction`, then `outcome` |
+| Direction | `position_before.direction`, then `outcome`. `OrdersCancelled` rows set `status` instead |
 | Size | Absolute difference between `position_before.size` and `position_after.size`, rounded to 10 decimals. If either is missing: `outcome_detail.size`, `outcome_detail.filled`, then `position_before.size` |
 | Price | `average_price`, `outcome_detail.price`, then `mark_price` |
 | Notional | `filled_value` |
 
-An `OnBook` liquidation can close only part of a position, so the size before liquidation is not the liquidated size. An `OrdersCancelled` row closes no position: its size and notional are always 0, with no price fallback.
+An `OnBook` liquidation can close only part of a position, so the size before liquidation is not the liquidated size. An `OrdersCancelled` row closes no position: its size and notional are always 0, with no price fallback. Its card shows "Orders cancelled" and "NO POSITION CLOSED".
 
 `liquidation_id` is not unique: one liquidation can cover several markets, each in its own row. The interface identifies a card by `liquidation_id` plus its market identifiers.
 
@@ -65,7 +65,7 @@ Example: a position with size `"2"` and price `"100"` has an estimated notional 
 
 ## Event totals and filters
 
-An event's notional is the sum of its position notionals. Market identifiers and direction labels are deduplicated within that event. The client keeps each API record as one card; it does not split positions into separate events or merge API records that share a `liquidation_id`. A liquidation covering several markets in the flat format therefore appears as several cards and counts as several events.
+An event's notional is the sum of its position notionals. Market identifiers and direction labels are deduplicated within that event. The client keeps each API record as one card; it does not split positions into separate events or merge API records that share a `liquidation_id`. A liquidation covering several markets in the flat format therefore appears as several cards, but counts as one liquidation in the summary.
 
 All active filters must match:
 
@@ -73,7 +73,7 @@ All active filters must match:
 - **Minimum notional:** the full event notional is greater than or equal to the threshold.
 - **Account:** `account_id` contains the search text, ignoring case. Input is not trimmed automatically.
 
-The summary counts matching events and sums their full notionals. For example, an event with $200 in BTC and $100 in ETH still contributes $300 when filtered to BTC.
+The summary counts the distinct `liquidation_id` values of matching events and sums their full notionals. For example, an event with $200 in BTC and $100 in ETH still contributes $300 when filtered to BTC.
 
 Account links set `?account=<encoded account identifier>`. That query parameter initializes the account input on page load. No wallet access, signing, or private keys are involved.
 

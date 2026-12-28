@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { normalizeLiquidation, type IndexerLiquidation } from "./api";
-import { enrich, eventKey, filterLiquidations } from "./liquidations";
+import { countLiquidations, enrich, eventKey, filterLiquidations, positionLabel } from "./liquidations";
 
 describe("normalizeLiquidation", () => {
   it("maps the current indexer liquidation schema to a displayable position", () => {
@@ -83,6 +83,8 @@ describe("flat indexer rows", () => {
     expect(event.liquidator_id).toBe("0xfictional-liquidator");
     expect(event.positions).toEqual([{ market_id: "0xmarket-zec", direction: "Long", size: "103.37", price: "66.541", notional: "6878.34317" }]);
     expect(enrich(event).notional).toBe(6878.34317);
+    expect(positionLabel(event)).toBe("1 POSITION");
+    expect(positionLabel({ positions: [...event.positions, ...event.positions] })).toBe("2 POSITIONS");
   });
 
   it.each([400, NaN])("values cancelled orders at 0 when the market price is %s", (price) => {
@@ -92,12 +94,14 @@ describe("flat indexer rows", () => {
   it("accepts cancelled orders without any position state", () => {
     const event = enrich(normalizeLiquidation({ ...cancelled, mark_price: null, position_before: null, position_after: null }));
     expect(event.notional).toBe(0);
-    expect(event.directions).toEqual(["OrdersCancelled"]);
+    expect(event.directions).toEqual(["Orders cancelled"]);
+    expect(positionLabel(event)).toBe("NO POSITION CLOSED");
   });
 
   it("keeps two markets sharing one liquidation id as separate events with unique keys", () => {
     const events = [takeover, { ...takeover, market_id: "0xmarket-near", filled_value: "100" }].map((item) => enrich(normalizeLiquidation(item)));
     expect(new Set(events.map(eventKey)).size).toBe(2);
+    expect(countLiquidations(events)).toBe(1);
     expect(filterLiquidations(events, "0xmarket-near", 0).map((event) => event.notional)).toEqual([100]);
   });
 });

@@ -1,3 +1,4 @@
+import { ORDERS_CANCELLED } from "./liquidations";
 import type { Liquidation, Market } from "./types";
 type PositionState = { direction?: string | null; size?: string; revision?: number };
 /** Current flat shape of `/api/v1/liquidations`: one row per market. Older rows carry a `positions` array instead. */
@@ -29,11 +30,11 @@ function liquidatedSize({ position_before: before, position_after: after, outcom
 export function normalizeLiquidation(item: IndexerLiquidation): Liquidation {
   if (Array.isArray(item.positions)) return item as Liquidation;
 
-  const direction = item.position_before?.direction ?? item.outcome;
   // Cancelling orders closes no position, so it must not be valued from a mark or market price.
-  const amounts = item.outcome === "OrdersCancelled"
-    ? { size: "0", notional: "0" }
+  const details = item.outcome === "OrdersCancelled"
+    ? { status: ORDERS_CANCELLED, size: "0", notional: "0" }
     : {
+        direction: item.position_before?.direction ?? item.outcome,
         size: liquidatedSize(item),
         price: item.average_price ?? item.outcome_detail?.price ?? item.mark_price ?? undefined,
         notional: item.filled_value ?? undefined,
@@ -44,7 +45,7 @@ export function normalizeLiquidation(item: IndexerLiquidation): Liquidation {
     account_id: item.account_id,
     liquidator_id: item.liquidator_id ?? item.outcome_detail?.liquidator_id ?? "",
     created_at_ms: item.created_at_ms,
-    positions: item.market_id ? [{ market_id: item.market_id, direction, ...amounts }] : [],
+    positions: item.market_id ? [{ market_id: item.market_id, ...details }] : [],
   };
 }
 

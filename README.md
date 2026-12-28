@@ -31,7 +31,7 @@ REAL Liquidations Explorer is a community-built, read-only interface for public 
 | Minimum notional | Keep events whose total notional meets a dollar threshold. |
 | Account search | Match all or part of an account identifier, ignoring case. |
 | Account links | Open a URL with an account filter already applied. |
-| Visible totals | See the event count and combined notional for the current filters. |
+| Visible totals | See the number of distinct liquidations and combined notional for the current filters. |
 | Demo fallback | Explore sample events when API loading fails. |
 | Responsive interface | Use the tape on desktop or mobile, with keyboard focus indicators and a skip link. |
 
@@ -77,7 +77,7 @@ Markets are discovered from the indexer, including BTC-USDT, ETH-USDT, SOL-USDT,
 - If only the market request fails, live events are still shown; market symbols fall back to identifiers and notional uses event prices.
 - **DEMO FEED** is shown initially and remains active if the first liquidation request fails. In that case, both datasets are replaced with sample data.
 - The app requests one page of up to 200 markets and 250 liquidation events. API limits may differ; the app does not fetch additional pages or search full history.
-- A multi-position event stays one card. Filtering by one market retains the entire event and its full notional, including positions in other markets. The current API returns one row per market, so a liquidation covering several markets appears as one card per market.
+- A multi-position event stays one card. Filtering by one market retains the entire event and its full notional, including positions in other markets. The current API returns one row per market, so a liquidation covering several markets appears as one card per market but counts once in the summary.
 - Market and minimum-notional filters are not saved in the URL. Editing the account field also does not update the URL; account links provide the shareable filter.
 - USD values are displayed as rounded whole dollars. Dates use English formatting and the viewer's local time zone.
 - There are no account detail pages, charts, exports, or side-by-market aggregate reports yet.
