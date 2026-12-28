@@ -22,10 +22,23 @@ The client types are defined in [`src/types.ts`](../src/types.ts).
 | Record | Fields used |
 | --- | --- |
 | Market | `id`, `symbol`, `price` |
-| Liquidation | `liquidation_id`, `account_id`, `market_id`, `position_before`, `outcome_detail`, `created_at_ms` |
+| Liquidation | `liquidation_id`, `account_id`, `market_id`, `position_before`, `position_after`, `outcome`, `outcome_detail`, `average_price`, `filled_value`, `mark_price`, `created_at_ms` |
 | Position | Market, direction, size, price, and notional fields described below |
 
-The indexer currently returns one market per liquidation at the top level. The client normalizes it into the legacy `positions` shape using `market_id`, the direction from `position_before`, and the size and price from `outcome_detail` (falling back to `position_before.size` and `mark_price`). `liquidator_id` is included in the normalized type but is not displayed. Timestamps are interpreted as Unix milliseconds. Unknown market symbols fall back to the market identifier.
+The indexer currently returns one flat row per market. The client normalizes each row into the legacy `positions` shape; rows that already contain a `positions` array are kept unchanged.
+
+| Normalized field | Source in a flat row |
+| --- | --- |
+| Direction | `position_before.direction`, then `outcome`. `OrdersCancelled` rows set `status` instead |
+| Size | Absolute difference between `position_before.size` and `position_after.size`, rounded to 10 decimals. If either is missing: `outcome_detail.size`, `outcome_detail.filled`, then `position_before.size` |
+| Price | `average_price`, `outcome_detail.price`, then `mark_price` |
+| Notional | `filled_value` |
+
+An `OnBook` liquidation can close only part of a position, so the size before liquidation is not the liquidated size. An `OrdersCancelled` row closes no position: its size and notional are always 0, with no price fallback. Its card shows "Orders cancelled" and "NO POSITION CLOSED".
+
+`liquidation_id` is not unique: one liquidation can cover several markets, each in its own row. The interface identifies a card by `liquidation_id` plus its market identifiers.
+
+`liquidator_id` is included in the normalized type but is not displayed. Timestamps are interpreted as Unix milliseconds. Unknown market symbols fall back to the market identifier.
 
 ## Position notional
 
@@ -46,13 +59,13 @@ The fallback field order is:
 | Price | `price`, `liquidation_price`, latest loaded market price, then `0` |
 | Direction label | `direction`, `side`, `status`, then `"unknown"` |
 
-An explicit notional that converts to zero or `NaN` triggers the size-times-price fallback. For the other fields, selection is based on null/undefined checks, not validity: a present but invalid numeric string does not advance to the next field.
+An explicit notional that converts to zero or `NaN` triggers the size-times-price fallback. A size of zero always gives a notional of zero, whatever the price. For the other fields, selection is based on null/undefined checks, not validity: a present but invalid numeric string does not advance to the next field.
 
 Example: a position with size `"2"` and price `"100"` has an estimated notional of $200. An explicit notional of `"250"` takes precedence.
 
 ## Event totals and filters
 
-An event's notional is the sum of its position notionals. Market identifiers and direction labels are deduplicated within that event. The client keeps each API record as one card; it does not split positions into separate events or merge duplicate API records.
+An event's notional is the sum of its position notionals. Market identifiers and direction labels are deduplicated within that event. The client keeps each API record as one card; it does not split positions into separate events or merge API records that share a `liquidation_id`. A liquidation covering several markets in the flat format therefore appears as several cards, but counts as one liquidation in the summary.
 
 All active filters must match:
 
@@ -60,7 +73,7 @@ All active filters must match:
 - **Minimum notional:** the full event notional is greater than or equal to the threshold.
 - **Account:** `account_id` contains the search text, ignoring case. Input is not trimmed automatically.
 
-The summary counts matching events and sums their full notionals. For example, an event with $200 in BTC and $100 in ETH still contributes $300 when filtered to BTC.
+The summary counts the distinct `liquidation_id` values of matching events and sums their full notionals. For example, an event with $200 in BTC and $100 in ETH still contributes $300 when filtered to BTC.
 
 Account links set `?account=<encoded account identifier>`. That query parameter initializes the account input on page load. No wallet access, signing, or private keys are involved.
 
